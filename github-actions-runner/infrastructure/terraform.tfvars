@@ -9,7 +9,7 @@ availability_zone = "us-east-1a"
 
 instance_type = "m7i-flex.large"
 
-key_name = "github-runner-key"
+key_name = "EKS-EC2-Key"
 
 ssh_allowed_cidr = "41.64.25.30/32"
 
