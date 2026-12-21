@@ -122,7 +122,7 @@ resource "aws_security_group" "runner_sg" {
 
 # EC2 Instance
 
-resource "aws_instance" "github_runner" {
+resource "aws_instance" "EKS-EC2-Key" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = var.instance_type
   subnet_id              = aws_subnet.runner_public_subnet.id
@@ -160,7 +160,7 @@ resource "aws_instance" "github_runner" {
 
 resource "aws_eip" "runner_eip" {
   domain   = "vpc"
-  instance = aws_instance.github_runner.id
+  instance = aws_instance.EKS-EC2-Key.id
 
   tags = {
     Name = "${var.project_name}-eip"
