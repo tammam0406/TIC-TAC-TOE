@@ -12,15 +12,15 @@ output "security_group_id" {
 }
 
 output "ec2_instance_id" {
-  value = aws_instance.EKS-EC2-Key.id
+  value = aws_instance.github_runner.id
 }
 
 output "ec2_public_ip" {
-  value = aws_instance.EKS-EC2-Key.public_ip
+  value = aws_instance.github_runner.public_ip
 }
 
 output "ec2_private_ip" {
-  value = aws_instance.EKS-EC2-Key.private_ip
+  value = aws_instance.github_runner.private_ip
 }
 
 output "iam_role_arn" {
