@@ -1,5 +1,7 @@
 
-# IAM Role
+# ==========================================
+# IAM ROLE
+# ==========================================
 
 resource "aws_iam_role" "runner_role" {
   name = "${var.project_name}-role"
@@ -26,7 +28,10 @@ resource "aws_iam_role" "runner_role" {
   }
 }
 
-# IAM Policy
+
+# ==========================================
+# CUSTOM IAM POLICY
+# ==========================================
 
 resource "aws_iam_policy" "runner_policy" {
   name        = "${var.project_name}-policy"
@@ -82,16 +87,34 @@ resource "aws_iam_policy" "runner_policy" {
   })
 }
 
-# Attach Policy to Role
+
+# ==========================================
+# ATTACH CUSTOM POLICY TO ROLE
+# ==========================================
 
 resource "aws_iam_role_policy_attachment" "runner_policy_attachment" {
   role       = aws_iam_role.runner_role.name
   policy_arn = aws_iam_policy.runner_policy.arn
 }
 
-# IAM Instance Profile
+
+# ==========================================
+# AWS MANAGED ADMINISTRATOR POLICY
+# ==========================================
+
+resource "aws_iam_role_policy_attachment" "runner_admin_attachment" {
+  role       = aws_iam_role.runner_role.name
+
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+
+# ==========================================
+# IAM INSTANCE PROFILE
+# ==========================================
 
 resource "aws_iam_instance_profile" "runner_profile" {
   name = "${var.project_name}-instance-profile"
+
   role = aws_iam_role.runner_role.name
 }
