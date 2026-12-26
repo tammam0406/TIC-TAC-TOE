@@ -107,6 +107,15 @@ resource "aws_security_group" "runner_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  # sonarqube
+  ingress {
+    description = "SonarQube"
+    from_port   = 9000
+    to_port     = 9000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   # Outbound traffic
   egress {
     from_port   = 0

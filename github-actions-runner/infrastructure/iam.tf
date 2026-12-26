@@ -103,7 +103,7 @@ resource "aws_iam_role_policy_attachment" "runner_policy_attachment" {
 # ==========================================
 
 resource "aws_iam_role_policy_attachment" "runner_admin_attachment" {
-  role       = aws_iam_role.runner_role.name
+  role = aws_iam_role.runner_role.name
 
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }
