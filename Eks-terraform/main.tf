@@ -28,11 +28,38 @@ resource "aws_iam_role_policy_attachment" "example-AmazonEKSClusterPolicy" {
 
 
 ############################################
-# SECOND PUBLIC SUBNET
+# GET EXISTING VPC
+############################################
+
+data "aws_vpc" "runner_vpc" {
+  id = "vpc-0810eec700e1fa234"
+}
+
+
+############################################
+# GET EXISTING PUBLIC SUBNET
+############################################
+
+data "aws_subnet" "runner_public_subnet" {
+  id = "subnet-07febf03d9e6449f3"
+}
+
+
+############################################
+# GET EXISTING PUBLIC ROUTE TABLE
+############################################
+
+data "aws_route_table" "runner_public_rt" {
+  route_table_id = "rtb-08a85cc814ccbb981"
+}
+
+
+############################################
+# CREATE SECOND PUBLIC SUBNET
 ############################################
 
 resource "aws_subnet" "eks_public_subnet_2" {
-  vpc_id                  = aws_vpc.runner_vpc.id
+  vpc_id                  = data.aws_vpc.runner_vpc.id
   cidr_block              = "10.0.2.0/24"
   availability_zone       = "us-east-1b"
   map_public_ip_on_launch = true
@@ -42,9 +69,14 @@ resource "aws_subnet" "eks_public_subnet_2" {
   }
 }
 
+
+############################################
+# ASSOCIATE SECOND SUBNET WITH ROUTE TABLE
+############################################
+
 resource "aws_route_table_association" "eks_public_subnet_2_rta" {
   subnet_id      = aws_subnet.eks_public_subnet_2.id
-  route_table_id = aws_route_table.runner_public_rt.id
+  route_table_id = data.aws_route_table.runner_public_rt.id
 }
 
 
@@ -54,7 +86,7 @@ resource "aws_route_table_association" "eks_public_subnet_2_rta" {
 
 locals {
   eks_subnet_ids = [
-    aws_subnet.runner_public_subnet.id,
+    data.aws_subnet.runner_public_subnet.id,
     aws_subnet.eks_public_subnet_2.id
   ]
 }
@@ -152,13 +184,26 @@ resource "aws_eks_node_group" "example" {
 ############################################
 
 output "eks_cluster_name" {
-  value = aws_eks_cluster.example.name
+  description = "EKS Cluster Name"
+  value       = aws_eks_cluster.example.name
 }
 
 output "eks_cluster_endpoint" {
-  value = aws_eks_cluster.example.endpoint
+  description = "EKS Cluster Endpoint"
+  value       = aws_eks_cluster.example.endpoint
 }
 
 output "eks_node_group_name" {
-  value = aws_eks_node_group.example.node_group_name
+  description = "EKS Node Group Name"
+  value       = aws_eks_node_group.example.node_group_name
+}
+
+output "eks_cluster_role_arn" {
+  description = "EKS Cluster IAM Role ARN"
+  value       = aws_iam_role.example.arn
+}
+
+output "eks_node_group_role_arn" {
+  description = "EKS Node Group IAM Role ARN"
+  value       = aws_iam_role.example1.arn
 }
