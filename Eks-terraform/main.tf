@@ -1,3 +1,8 @@
+
+############################################
+# EKS CLUSTER IAM ROLE
+############################################
+
 data "aws_iam_policy_document" "assume_role" {
   statement {
     effect = "Allow"
@@ -21,32 +26,61 @@ resource "aws_iam_role_policy_attachment" "example-AmazonEKSClusterPolicy" {
   role       = aws_iam_role.example.name
 }
 
-#get vpc data
-data "aws_vpc" "default" {
-  default = true
-}
-#get public subnets for cluster
-data "aws_subnets" "public" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
+
+############################################
+# SECOND PUBLIC SUBNET
+############################################
+
+resource "aws_subnet" "eks_public_subnet_2" {
+  vpc_id                  = aws_vpc.runner_vpc.id
+  cidr_block              = "10.0.2.0/24"
+  availability_zone       = "us-east-1b"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "eks-public-subnet-2"
   }
 }
-#cluster provision
+
+resource "aws_route_table_association" "eks_public_subnet_2_rta" {
+  subnet_id      = aws_subnet.eks_public_subnet_2.id
+  route_table_id = aws_route_table.runner_public_rt.id
+}
+
+
+############################################
+# EKS SUBNET IDS
+############################################
+
+locals {
+  eks_subnet_ids = [
+    aws_subnet.runner_public_subnet.id,
+    aws_subnet.eks_public_subnet_2.id
+  ]
+}
+
+
+############################################
+# EKS CLUSTER
+############################################
+
 resource "aws_eks_cluster" "example" {
-  name     = "EKS_CLOUD"
+  name     = "eks-cloud"
   role_arn = aws_iam_role.example.arn
 
   vpc_config {
-    subnet_ids = data.aws_subnets.public.ids
+    subnet_ids = local.eks_subnet_ids
   }
 
-  # Ensure that IAM Role permissions are created before and deleted after EKS Cluster handling.
-  # Otherwise, EKS will not be able to properly delete EKS managed EC2 infrastructure such as Security Groups.
   depends_on = [
     aws_iam_role_policy_attachment.example-AmazonEKSClusterPolicy,
   ]
 }
+
+
+############################################
+# EKS NODE GROUP IAM ROLE
+############################################
 
 resource "aws_iam_role" "example1" {
   name = "eks-node-group-cloud"
@@ -55,13 +89,20 @@ resource "aws_iam_role" "example1" {
     Statement = [{
       Action = "sts:AssumeRole"
       Effect = "Allow"
+
       Principal = {
         Service = "ec2.amazonaws.com"
       }
     }]
+
     Version = "2012-10-17"
   })
 }
+
+
+############################################
+# NODE GROUP IAM POLICIES
+############################################
 
 resource "aws_iam_role_policy_attachment" "example-AmazonEKSWorkerNodePolicy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
@@ -78,25 +119,46 @@ resource "aws_iam_role_policy_attachment" "example-AmazonEC2ContainerRegistryRea
   role       = aws_iam_role.example1.name
 }
 
-#create node group
+
+############################################
+# EKS MANAGED NODE GROUP
+############################################
+
 resource "aws_eks_node_group" "example" {
   cluster_name    = aws_eks_cluster.example.name
   node_group_name = "Node-cloud"
   node_role_arn   = aws_iam_role.example1.arn
-  subnet_ids      = data.aws_subnets.public.ids
+
+  subnet_ids = local.eks_subnet_ids
 
   scaling_config {
     desired_size = 1
     max_size     = 2
     min_size     = 1
   }
+
   instance_types = ["t2.medium"]
 
-  # Ensure that IAM Role permissions are created before and deleted after EKS Node Group handling.
-  # Otherwise, EKS will not be able to properly delete EC2 Instances and Elastic Network Interfaces.
   depends_on = [
     aws_iam_role_policy_attachment.example-AmazonEKSWorkerNodePolicy,
     aws_iam_role_policy_attachment.example-AmazonEKS_CNI_Policy,
     aws_iam_role_policy_attachment.example-AmazonEC2ContainerRegistryReadOnly,
   ]
+}
+
+
+############################################
+# OUTPUTS
+############################################
+
+output "eks_cluster_name" {
+  value = aws_eks_cluster.example.name
+}
+
+output "eks_cluster_endpoint" {
+  value = aws_eks_cluster.example.endpoint
+}
+
+output "eks_node_group_name" {
+  value = aws_eks_node_group.example.node_group_name
 }
