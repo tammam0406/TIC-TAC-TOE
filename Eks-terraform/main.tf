@@ -169,7 +169,7 @@ resource "aws_eks_node_group" "example" {
     min_size     = 1
   }
 
-  instance_types = ["t2.medium"]
+  instance_types = ["c7i-flex.large"]
 
   depends_on = [
     aws_iam_role_policy_attachment.example-AmazonEKSWorkerNodePolicy,
